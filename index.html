@@ -156,6 +156,31 @@ details summary{cursor:pointer;color:var(--text2);font-size:13.5px}
 .stdrec .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .stdrec .pp{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 26px 0 0}
 .stdrec .pp label{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+body[data-tab="plan"] #kpis{display:none}
+.tk{border:1px solid var(--line);border-inline-start:3px solid var(--line);border-radius:10px;margin:6px 0;background:var(--surface)}
+.tk.crit{border-inline-start-color:var(--s2)}
+.tk.done{opacity:.6}.tk.done .tt{text-decoration:line-through}
+.tk .hd{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 10px}
+.tk .hd>input{width:22px;height:22px;margin:0}
+.tk .op{border:0;background:none;padding:2px 0;text-align:right;font-size:14.5px;color:var(--text);min-width:0}
+.tk .meta{display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center;margin-top:2px;font-size:12px;color:var(--text2)}
+.tk .when{font-size:12.5px;color:var(--text2);text-align:left;white-space:nowrap}
+.tk .when.late{color:var(--neg);font-weight:700}
+.tk .ed{border-top:1px dashed var(--line);padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tk .ed label{font-size:12.5px;color:var(--text2);display:block;min-width:0}
+.tk .ed .w{grid-column:1/-1}
+.tk .ed input:not([type=checkbox]),.tk .ed select,.tk .ed textarea{width:100%;font-size:16px;margin-top:2px}
+.tk .ed input[type=date]{font:inherit;font-size:16px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 6px;min-width:0}
+.tk .ed textarea{min-height:76px}
+.pgrp>summary{font-size:15px;color:var(--text);font-weight:500;padding:8px 2px}
+.gantt{position:relative;overflow:hidden;padding-top:22px}
+.gantt .gl{position:absolute;top:0;bottom:0;border-inline-start:1px solid var(--line);font-size:11.5px;color:var(--text2);padding-inline-start:4px}
+.gantt .gx{position:absolute;top:22px;bottom:0;background:var(--warn);opacity:.13}
+.gantt .gt{position:absolute;top:18px;bottom:0;width:2px;background:var(--neg)}
+.gantt .gr{position:relative;height:32px;border-top:1px solid var(--line)}
+.gantt .gr b{position:absolute;inset-inline-start:0;top:1px;font-size:11.5px;font-weight:500;z-index:2;background:var(--surface);padding:0 4px;border-radius:4px}
+.gantt .gr i{position:absolute;bottom:4px;height:8px;border-radius:4px;background:var(--accent);opacity:.55}
+.gantt .gr i.crit{background:var(--s2);opacity:.9}.gantt .gr i.done{background:var(--good);opacity:.5}
 </style>
 </head>
 <body>
@@ -172,7 +197,7 @@ details summary{cursor:pointer;color:var(--text2);font-size:13.5px}
   </div>
 </header>
 <nav><div class="in" id="nav">
-  <a href="#overview">סקירה</a><a href="#guests">מוזמנים</a><a href="#std">Save the date</a><a href="#attendance">מודל הגעה</a><a href="#gifts">מתנות</a><a href="#costs">עלויות</a><a href="#scenarios">תרחישים</a><a href="#model">מדריך והסבר</a>
+  <a href="#overview">סקירה</a><a href="#plan">לו״ז ומשימות</a><a href="#guests">מוזמנים</a><a href="#std">Save the date</a><a href="#attendance">מודל הגעה</a><a href="#gifts">מתנות</a><a href="#costs">עלויות</a><a href="#scenarios">תרחישים</a><a href="#model">מדריך והסבר</a>
 </div></nav>
 <main>
   <div class="kpis" id="kpis"></div>
@@ -198,6 +223,23 @@ details summary{cursor:pointer;color:var(--text2);font-size:13.5px}
       </div>
     </div>
     <div class="card" id="insights"></div>
+  </section>
+
+  <!-- PLAN -->
+  <section class="tab" id="t-plan">
+    <div class="card"><h2>לו״ז מתגלגל</h2><div id="planSum"></div></div>
+    <div class="card"><h2>מבט על: מהיום עד החתונה</h2>
+      <p class="hint">כל שורה היא תחום, וכל פס הוא משימה. כתום = קריטי, ירוק = בוצע. הרקע הצהוב הוא תקופת המבחנים, והקו האדום הוא היום.</p>
+      <div id="planGantt"></div></div>
+    <div class="card">
+      <div class="flex">
+        <select id="planWho" aria-label="אחראי"><option value="">כל האחראים</option><option>תומר</option><option>יוליה</option><option>שניהם</option></select>
+        <select id="planCat" aria-label="תחום"></select>
+        <input type="text" id="planQ" placeholder="חיפוש משימה" style="width:150px">
+        <button class="primary right" id="planAdd">+ משימה</button></div>
+      <p class="hint" style="margin:8px 0 0">לוחצים על משימה כדי לערוך, לשנות תאריך או לדחות. פס כתום בצד הוא משימה קריטית: איחור בה דוחה משימות אחרות.</p>
+    </div>
+    <div id="planList"></div>
   </section>
 
   <!-- GUESTS -->
@@ -455,6 +497,74 @@ function peopleEditor(g){
      <button data-pdel="${g.id}:${j}" title="מחיקה">✕</button></div>`).join('')||'<div class="mini">אין מוזמנים ברשומה.</div>'}
      <button data-padd="${g.id}" style="margin-top:4px">+ מוזמן/ת</button></div>`;
 }
+/* ---------- plan: seed tasks [category, title, start, due, who, critical, note] ---------- */
+const PCAT=['אולם','עיצוב ומיתוג','קניות','טקס','הזמנות','הושבה','ספקים','ביגוד','יום החתונה','אחר'];
+function SEEDTASKS(){const T='תומר',Y='יוליה',B='שניהם';return [
+['אולם','להכין שאלות לפגישה עם מפיקת האולם','2026-12-23','2026-12-26',B,1,'מה כלול בעיצוב הבסיסי ומה בתוספת?\nאילו תצורות שולחנות אפשריות, וכמה יושבים בכל שולחן?\nמה נשאר לרחבה, לחופה ולקבלת הפנים?\nמותר להביא בר ממתקים, זוהרים וקישוטים? יש דרישת כשרות?\nמי מדפיס תפריטים ומספרי שולחן, ובאיזה גודל?\nמועד אחרון למספר סופי, להושבה ולקבצים לדפוס?\nיש לנו גישה למערכת ההושבה, ואפשר לייבא אליה קובץ?\nמי מנהל את האירוע ביום עצמו, ומאיזו שעה אפשר להיכנס?\nיש מיקרופונים לטקס ולהקראות?'],
+['אולם','פגישה עם מפיקת האולם','2026-12-27','2026-12-27',B,1,'19:00. אחרי הפגישה לעדכן כאן את המועדים האמיתיים של האולם.'],
+['אולם','להחליט על תצורת האולם: שולחנות, רחבה, חופה וקבלת פנים','2026-12-27','2027-01-06',B,1,'ההחלטה קובעת מה קונים, מה מדפיסים ואיך מושיבים.'],
+['אולם','טעימות באולם','','',B,0,'נקבע מול האולם. לרשום כאן את התאריך.'],
+['אולם','לסגור תפריט אוכל סופי','2027-02-24','2027-03-03',B,0,'אחרי הטעימות. מכאן אפשר להכין את התפריט המודפס.'],
+['אולם','למסור לאולם מספר סופי','2027-03-15','2027-03-18',B,1,'תאריך משוער. לעדכן לפי המועד של האולם.'],
+['עיצוב ומיתוג','לבחור כיוון עיצובי: צבעים, אווירה, תמונות השראה','2026-12-23','2026-12-30',B,1,'שלוש מילים שמתארות את האולם, ו־5 עד 10 תמונות. להביא לפגישת יום ראשון את מה שכבר יש.'],
+['עיצוב ומיתוג','רשימת הדפסות בתלת מימד','2026-12-30','2027-01-13',T,0,'רעיונות: מספרי שולחן, מעמדים לתפריטים, שלטים קטנים, כלים לבר הממתקים.'],
+['עיצוב ומיתוג','לתכנן קבצים ולהדפיס דוגמה אחת מכל פריט','2027-01-13','2027-01-31',T,0,'לסיים לפני המבחנים. את הכמויות אפשר להדפיס ברקע בפברואר.'],
+['עיצוב ומיתוג','להדפיס את כל הכמויות בתלת מימד','2027-02-01','2027-03-10',T,0,''],
+['עיצוב ומיתוג','להחליט אילו שלטים צריך, ולנסח אותם','2027-01-06','2027-01-20',B,0,'למשל: כניסה, מתנות, בר ממתקים, רשימת שולחנות.'],
+['עיצוב ומיתוג','לעצב שלטים ומיתוג','2027-01-20','2027-02-28',B,0,'באותו סגנון של ההזמנה.'],
+['עיצוב ומיתוג','לעצב תפריטים','2027-02-24','2027-03-10',B,0,'אחרי שהתפריט סגור.'],
+['עיצוב ומיתוג','לשלוח שלטים ותפריטים לדפוס','2027-03-10','2027-03-17',B,1,'לבקש דוגמה מודפסת לפני הכמות המלאה.'],
+['עיצוב ומיתוג','ערכות לשירותים: להחליט מה נכנס ולקנות','2027-02-28','2027-03-21',Y,0,''],
+['עיצוב ומיתוג','מתנה לאורחים: לתמחר ערכת קולד ברו מול חלופות','2026-12-24','2027-01-06',T,0,'לחשב עלות לערכה (קפה, שקית, אריזה, מדבקה), ולהשוות בין אחת לאורח לאחת לזוג או למשפחה.'],
+['עיצוב ומיתוג','מתנה לאורחים: להחליט כן או לא','2027-01-06','2027-01-13',B,0,'אם יקר מדי, מוותרים או בוחרים משהו קטן.'],
+['עיצוב ומיתוג','להכין ולארוז את המתנות','2027-03-14','2027-03-28',B,0,'רק אם החלטנו שיש מתנה.'],
+['קניות','לברר מחיר לקילו של ממתקי גומי','2026-12-24','2026-12-30',B,0,'צריך בערך 8 עד 12 קילו. התשובה קובעת כמה נשאר לעלי אקספרס מתוך התקציב המשותף.'],
+['קניות','לבנות סל בעלי אקספרס','2026-12-23','2027-01-06',B,1,'לרחבה: שרשראות, משקפיים, זוהרים, קישוטים קטנים. לבר: צנצנות, כפות, שקיות.\nתקציב לסל ולממתקים ביחד: עד 600 ש״ח.'],
+['קניות','להזמין מעלי אקספרס','2027-01-06','2027-01-10',B,1,'מועד אחרון: אחר כך ראש השנה הסיני מעכב משלוחים.'],
+['קניות','לבדוק מה הגיע, ולהשלים חוסרים בארץ','2027-02-24','2027-03-03',Y,0,''],
+['קניות','לקנות ממתקי גומי','2027-03-21','2027-03-25',B,0,'כמות לפי אישורי ההגעה. לכלול סוג אחד בלי ג׳לטין. לשמור במקום קריר, לא ברכב.'],
+['טקס','לקבוע פגישה עם עורך החופה','2026-12-24','2026-12-30',B,1,'לכוון לאמצע ינואר.'],
+['טקס','לגבש רעיון לאופי הטקס','2026-12-30','2027-01-13',B,0,'אילו חלקים מסורתיים נשארים (טבעות, כוס, ברכות, כתובה)?\nמי מלווה אותנו לחופה?\nמה בשום אופן לא?\nאורך: כ־20 עד 25 דקות כולל הקראות.'],
+['טקס','פגישה עם עורך החופה','2027-01-10','2027-01-20',B,1,'לצאת עם שלד: סדר, אורך, ומי מדבר מתי.'],
+['טקס','לבחור חברים להקראות ולבקש מהם','2027-01-20','2027-01-27',B,0,'שניים או שלושה חברים, עד שתי דקות לכל אחד. לבקש טקסט עד 10.3.'],
+['טקס','טיוטה ראשונה למה שאנחנו מקריאים זה לזו','2027-01-20','2027-01-31',B,0,'כל אחד לבד. לסכם רק אורך וטון, כדי שיתאימו.'],
+['טקס','גרסה סופית לטקסטים ולסדר הטקס','2027-03-14','2027-03-21',B,1,'לשלוח לעורך החופה.'],
+['טקס','ציוד לטקס: כוס, מיקרופונים, דפים להקראה','2027-03-14','2027-03-24',B,0,''],
+['טקס','חזרה בקול, עם שעון','2027-03-24','2027-03-30',B,0,''],
+['הזמנות','להחליט: מערכת משלנו או שירות מוכן','2026-12-24','2026-12-30',B,1,'משלנו: זול יותר, ודורש כמה ערבים של בנייה ובדיקות בינואר.\nשירות מוכן: להשוות שניים או שלושה מחירים.'],
+['הזמנות','לבנות ולבדוק את מערכת אישורי ההגעה','2026-12-30','2027-01-20',T,1,'אם בחרנו בשירות מוכן, המשימה הופכת להקמה שלו.'],
+['הזמנות','פיילוט עם 10 משקי בית','2027-01-20','2027-01-31',T,0,''],
+['הזמנות','לעצב את ההזמנה ולנסח אותה','2027-01-06','2027-01-27',B,1,'לסיים לפני המבחנים.'],
+['הזמנות','להשלים הודעה מקדימה למי שעוד לא קיבל','2026-12-24','2027-01-03',B,0,'הרשימה בלשונית של ההודעה המקדימה, בסינון "טרם נשלח".'],
+['הזמנות','לשלוח הזמנות','2027-02-14','2027-02-14',B,1,'הכול מוכן מראש, כך שביום עצמו רק שולחים.'],
+['הזמנות','תזכורת למי שלא ענה','2027-02-28','2027-03-03',B,0,''],
+['הזמנות','טלפונים אחרונים וסגירת רשימה','2027-03-10','2027-03-15',B,1,'לחלק את השמות בינינו, ואפשר גם עם ההורים.'],
+['הזמנות','לשלוח ניווט, חניה ומספר שולחן','2027-04-01','2027-04-01',T,0,''],
+['הושבה','הושבה ראשונית: מי יושב עם מי','2027-01-06','2027-01-27',B,0,'קבוצות בלבד, בלי מספרי שולחנות. לסמן מי חייב לשבת יחד ומי רחוק מהרמקולים.'],
+['הושבה','לעדכן הושבה לפי אישורי ההגעה','2027-03-03','2027-03-17',B,0,''],
+['הושבה','הושבה סופית ומסירה לאולם','2027-03-17','2027-03-24',B,1,'תאריך משוער. לעדכן לפי המועד של האולם.'],
+['ספקים','שיחה עם הדיג׳יי: כיוון, שירים לכניסה ולחופה','2027-01-10','2027-01-27',B,0,'גם לשאול איזה ציוד הוא מביא ומה הוא צריך מהאולם.'],
+['ספקים','שיחה עם הצלמת: סגנון, שעות, סדר היום','2027-01-10','2027-01-27',B,0,''],
+['ספקים','רשימת שירים סופית לדיג׳יי: חובה ואסור','2027-02-24','2027-03-14',B,0,''],
+['ספקים','רשימת צילומי משפחה לצלמת','2027-03-10','2027-03-17',B,0,''],
+['ספקים','לתאם ניסיון איפור ושיער','2027-02-24','2027-03-14',Y,0,'לוודא שגם השיער סגור.'],
+['ספקים','לרכז יתרות תשלום ומועדים לכל ספק','2027-03-03','2027-03-17',B,0,'את הסכומים מעדכנים בלשונית העלויות.'],
+['ספקים','להכין מעטפות לתשלומים ולטיפים','2027-03-24','2027-03-31',B,0,''],
+['ביגוד','נעליים ליוליה','2027-01-06','2027-01-31',Y,0,'לפני קיצור השמלה, כי הגובה קובע את האורך.'],
+['ביגוד','לרשום את מועדי המדידות של השמלה','2026-12-24','2027-01-06',Y,0,''],
+['ביגוד','תומר: סיבוב חליפות ראשון ובחירת סגנון','2027-01-17','2027-01-31',T,0,'בלי לקנות עדיין. לשאול כמה זמן לוקחים התיקונים.'],
+['ביגוד','תומר: לקנות חליפה ונעליים','2027-02-28','2027-03-07',T,1,'קרוב לחתונה כדי שהמידה תהיה נכונה. לקבוע יום מראש, כי זה בתוך תקופת המבחנים.'],
+['ביגוד','תומר: תיקונים ומדידה אחרונה','2027-03-07','2027-03-24',T,0,'ללכת קצת בבית עם הנעליים.'],
+['יום החתונה','להזמין לינה ללילה שאחרי','2026-12-30','2027-01-13',B,0,'ליל שישי, אז כדאי להקדים.'],
+['יום החתונה','לבחור איש קשר לספקים ביום עצמו','2027-02-24','2027-03-03',B,1,'לא אנחנו ולא ההורים. מקבל את רשימת הטלפונים ואת הלו״ז.'],
+['יום החתונה','לו״ז מפורט ליום החתונה','2027-03-03','2027-03-17',B,1,'מההתארגנות בבוקר ועד הפינוי. האירוע 13:30 עד 18:00.'],
+['יום החתונה','תוכנית לבוקר: איפה מתארגנים, אוכל, מי מסיע','2027-03-03','2027-03-17',B,0,''],
+['יום החתונה','לשלוח את הלו״ז לספקים ולאיש הקשר','2027-03-21','2027-03-25',B,1,''],
+['יום החתונה','מי אוסף מתנות, ציוד ושאריות בסוף','2027-03-14','2027-03-24',B,0,''],
+['יום החתונה','לארוז ציוד ולהעביר לאולם','2027-03-28','2027-04-01',B,0,'טבעות, טקסטים, שלטים, ממתקים, זוהרים, ערכת חירום. לתאם עם האולם שעת הבאה.'],
+['אחר','רישום רשמי כנשואים: לברר מסלולים','','',B,0,'בלי מועד, ולא תלוי בחתונה.'],
+['אחר','הודעת תודה לאורחים','2027-04-03','2027-04-06',B,0,'']
+].map((a,i)=>({id:'s'+(i+1),cat:a[0],t:a[1],start:a[2],due:a[3],who:a[4],crit:!!a[5],note:a[6],done:''}))}
 function DEF(){
   return {
     guests: SITE? [] : JSON.parse(JSON.stringify(DATA.guests||[])).map(g=>{buildPeople(g);return g}),
@@ -468,12 +578,13 @@ function DEF(){
     extras:[], cont:.10,
     fund:{savings:SITE?0:15000, parents:0},
     filt:{c:{S:true,A:true,B:true,C:true,D:true}, l:{}},
-    sim:{n:2000, seed:7}, ver:15,
+    sim:{n:2000, seed:7}, ver:16,
+    plan:{tasks:SEEDTASKS()},
     view:{costMode:'marginal', sortK:null, sortDir:1}
   };
 }
 let S;
-function loadState(o){ if(!o.ver||o.ver<2){ if(o.gift) o.gift.spouse=1; o.ver=2; } if(o.ver<3){ migrate3(o); o.ver=3; } if(o.ver<4){ migrate4(o); o.ver=4; } if(o.ver<5){ o.ver=5; } if(o.ver<6){ (o.guests||[]).forEach(g=>{ if(g.cat==='משפחה יוליה אוקראינה') g.cov=false; }); o.ver=6; } if(o.ver<7){ if(o.bus) o.bus.on=false; o.ver=7; } if(o.ver<8){ (o.guests||[]).forEach(g=>{if(g.cat==='משפחה יוליה אוקראינה'){g.pOv=.6;g.gift=450;g.cov=false}}); o.ver=8; } if(o.ver<9){ (o.guests||[]).forEach(g=>{if(g.cat==='משפחה יוליה אוקראינה'){if(g.pOv===.6)g.pOv=null;if(g.gift===450)g.gift=null;}});if(o.att&&o.att.loc&&o.att.loc['אוקראינה']===.35)o.att.loc['אוקראינה']=.68; o.ver=9; } if(o.ver<10){ migrate10(o); o.ver=10; } if(o.ver<11){ migrate11(o); o.ver=11; }  if((o.ver||0)<12){ migrate12(o); } if((o.ver||0)<13){ if(o.sim&&o.sim.n>=4000)o.sim.n=2000; } if((o.ver||0)<14){ migrate14(o); } if((o.ver||0)<15){ migrate15(o); } o.ver=Math.max(o.ver||0,15); return merge(DEF(),o); }
+function loadState(o){ if(!o.ver||o.ver<2){ if(o.gift) o.gift.spouse=1; o.ver=2; } if(o.ver<3){ migrate3(o); o.ver=3; } if(o.ver<4){ migrate4(o); o.ver=4; } if(o.ver<5){ o.ver=5; } if(o.ver<6){ (o.guests||[]).forEach(g=>{ if(g.cat==='משפחה יוליה אוקראינה') g.cov=false; }); o.ver=6; } if(o.ver<7){ if(o.bus) o.bus.on=false; o.ver=7; } if(o.ver<8){ (o.guests||[]).forEach(g=>{if(g.cat==='משפחה יוליה אוקראינה'){g.pOv=.6;g.gift=450;g.cov=false}}); o.ver=8; } if(o.ver<9){ (o.guests||[]).forEach(g=>{if(g.cat==='משפחה יוליה אוקראינה'){if(g.pOv===.6)g.pOv=null;if(g.gift===450)g.gift=null;}});if(o.att&&o.att.loc&&o.att.loc['אוקראינה']===.35)o.att.loc['אוקראינה']=.68; o.ver=9; } if(o.ver<10){ migrate10(o); o.ver=10; } if(o.ver<11){ migrate11(o); o.ver=11; }  if((o.ver||0)<12){ migrate12(o); } if((o.ver||0)<13){ if(o.sim&&o.sim.n>=4000)o.sim.n=2000; } if((o.ver||0)<14){ migrate14(o); } if((o.ver||0)<15){ migrate15(o); } o.ver=Math.max(o.ver||0,16); return merge(DEF(),o); }
 try{ const raw=localStorage.getItem(KEY); S = raw? loadState(JSON.parse(raw)) : DEF(); }catch(e){ S=DEF(); }
 function migrate3(o){}
 function oldSupPrice(o,c){const sel=o.sup.sel?.[c]??'avg',up=o.sup.uplift??.05;
@@ -627,10 +738,10 @@ function compute(){
   R=simulate(S,{per:true});
   renderKPIs();renderVisible();
 }
-function curTab(){const h=(location.hash||'#overview').slice(1);return ['overview','guests','std','attendance','gifts','costs','scenarios','model'].includes(h)?h:'overview'}
+function curTab(){const h=(location.hash||'#overview').slice(1);return ['overview','plan','guests','std','attendance','gifts','costs','scenarios','model'].includes(h)?h:'overview'}
 function renderVisible(){const t=curTab();
   if(t==='overview')renderOverview(); else if(t==='guests'){renderGuests();if($('#gEdit').classList.contains('on'))renderGEdit();}
-  else if(t==='attendance')renderAttMatrix(); else if(t==='gifts')renderGiftTable(); else if(t==='costs')renderPay(); else if(t==='std')renderStd();
+  else if(t==='attendance')renderAttMatrix(); else if(t==='gifts')renderGiftTable(); else if(t==='costs')renderPay(); else if(t==='std')renderStd(); else if(t==='plan')renderPlan();
   scenDirty=true; if(t==='scenarios')scheduleScen();}
 function renderKPIs(){
   const nets=R.nets, p10=quant(nets,.1),p50=quant(nets,.5),p90=quant(nets,.9);
@@ -713,6 +824,44 @@ function renderPay(){const el=$('#payCard');if(!el)return;
       <span><b>מקדמה למקום</b>: ${Math.round((+S.venue.depPct||0)*100)}% מההזמנה (<span class="num">${fmt(+S.venue.min)} × ₪${fmt(+S.venue.pMin)}${+S.venue.depAdd?' + ₪'+fmt(+S.venue.depAdd):''}</span>) = <b class="num">₪${fmt(dep)}</b></span>
       <span class="${S.venue.depPaid?'pos':'mini'}">${S.venue.depPaid?'✓ שולם'+(S.venue.depDate?' ב-<span class="num">'+S.venue.depDate.split('-').reverse().join('.')+'</span>':''):'טרם שולם'}</span></label>`;}
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+/* ---------- plan ---------- */
+const PWED='2027-04-02', PEX=['2027-02-01','2027-03-20'], planOpen=new Set(), planGrp={};
+const pMs=d=>{const[a,b,c]=d.split('-').map(Number);return Date.UTC(a,b-1,c)}, pAdd=(d,n)=>new Date(pMs(d)+n*864e5).toISOString().slice(0,10);
+const pSh=d=>{const[,b,c]=d.split('-').map(Number);return c+'.'+b};
+const pTask=id=>S.plan.tasks.find(x=>x.id===id);
+function nextWed(d){const w=new Date(pMs(d)).getUTCDay();return pAdd(d,((3-w+7)%7)||7)}
+function planCard(x,td){const late=!x.done&&x.due&&x.due<td, op=planOpen.has(x.id);
+  const when=x.done?'בוצע '+pSh(x.done):!x.due?'ללא מועד':(late?'באיחור · ':'עד ')+pSh(x.due);
+  const sel=(k,arr)=>`<select data-pk="${esc(x.id)}" data-pkf="${k}">${arr.map(v=>`<option ${v===x[k]?'selected':''}>${esc(v)}</option>`).join('')}</select>`;
+  return `<div class="tk ${x.crit?'crit':''} ${x.done?'done':''}"><div class="hd"><input type="checkbox" data-pdone="${esc(x.id)}" ${x.done?'checked':''} aria-label="בוצע">
+    <button class="op" data-popen="${esc(x.id)}" aria-expanded="${op}"><span class="tt">${esc(x.t)||'(ללא שם)'}</span><span class="meta"><span class="pill">${esc(x.cat)}</span><span>${esc(x.who)}</span>${x.crit?'<span>קריטי</span>':''}${x.note&&!op?'<span>יש הערות</span>':''}</span></button>
+    <span class="when ${late?'late':''}">${when}</span></div>
+    ${op?`<div class="ed"><label class="w">משימה<input type="text" data-pk="${esc(x.id)}" data-pkf="t" value="${esc(x.t)}"></label>
+      <label>מתחילים<input type="date" data-pk="${esc(x.id)}" data-pkf="start" value="${esc(x.start)}"></label><label>עד<input type="date" data-pk="${esc(x.id)}" data-pkf="due" value="${esc(x.due)}"></label>
+      <label>תחום${sel('cat',PCAT)}</label><label>אחראי${sel('who',['שניהם','תומר','יוליה'])}</label>
+      <label class="w">הערות<textarea data-pk="${esc(x.id)}" data-pkf="note" rows="${Math.min(10,(x.note||'').split('\n').length+1)}">${esc(x.note)}</textarea></label>
+      <div class="w flex"><label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-pk="${esc(x.id)}" data-pkf="crit" ${x.crit?'checked':''}> קריטי</label>
+      ${x.due?`<button data-pweek="${esc(x.id)}">לדחות בשבוע</button>`:''}<button class="right" data-prem="${esc(x.id)}">מחיקה</button></div></div>`:''}</div>`}
+function renderPlan(){const box=$('#planList');if(!box)return; const td=today(), all=S.plan.tasks, wed=nextWed(td);
+  const open=all.filter(x=>!x.done), late=open.filter(x=>x.due&&x.due<td).length, dn=all.length-open.length;
+  const pc=all.length?dn/all.length*100:0, stat=(l,v,c)=>`<div><div class="mini">${l}</div><b style="font-size:18px" class="${c||''}">${v}</b></div>`;
+  $('#planSum').innerHTML=`<div class="flex" style="gap:18px">${stat('בוצעו',`<span class="num">${dn} / ${all.length}</span>`)}${stat('באיחור',late,late?'neg':'')}${stat('פגישת הפקה הבאה','רביעי '+pSh(wed))}</div><div class="paybar"><i style="width:${pc.toFixed(1)}%"></i></div>`;
+  const pcSel=$('#planCat');if(!pcSel.options.length)pcSel.innerHTML='<option value="">כל התחומים</option>'+PCAT.map(c=>`<option>${c}</option>`).join('');
+  // gantt
+  const a0=td<PWED?td:pAdd(PWED,-7), span=(pMs(PWED)-pMs(a0))/864e5+1, X=d=>clamp((pMs(d)-pMs(a0))/864e5/span*100,0,100);
+  let g='';for(let y=2026,m=12;y*12+m<=2027*12+4;m===12?(y++,m=1):m++){const d=`${y}-${String(m).padStart(2,'0')}-01`;if(d>a0&&d<PWED&&pMs(PWED)-pMs(d)>5*864e5)g+=`<div class="gl" style="inset-inline-start:${X(d)}%">${pSh(d)}</div>`}
+  if(PEX[1]>a0)g+=`<div class="gx" style="inset-inline-start:${X(PEX[0])}%;width:${X(PEX[1])-X(PEX[0])}%"></div>`;
+  g+=`<div class="gt" style="inset-inline-start:0"></div>`;
+  g+=PCAT.map(c=>{const r=all.filter(x=>x.cat===c&&x.due&&x.due>=a0&&(x.start||x.due)<=PWED);return r.length?`<div class="gr"><b>${c}</b>${r.map(x=>{const l=X(x.start||x.due),w=Math.max(1.2,X(pAdd(x.due,1))-l);return `<i class="${x.done?'done':x.crit?'crit':''}" style="inset-inline-start:${Math.min(l,98.8)}%;width:calc(${w}% - 1px)" title="${esc(x.t)} · ${pSh(x.due)}"></i>`}).join('')}</div>`:''}).join('');
+  $('#planGantt').innerHTML=`<div class="gantt">${g}</div>`;
+  // rolling groups, recomputed from today's date
+  const who=$('#planWho').value,cat=pcSel.value,q=$('#planQ').value.trim();
+  const L=all.filter(x=>(!who||x.who===who||x.who==='שניהם')&&(!cat||x.cat===cat)&&(!q||(x.t||'').includes(q)||(x.note||'').includes(q)));
+  const G=[['late','באיחור',1],['wed','עד פגישת יום רביעי, '+pSh(wed),1],['now','כבר אפשר להתחיל',1],['next','מתחילים בשבועיים הבאים',0],['later','בהמשך',0],['float','ללא מועד',0],['done','בוצע',0]];
+  const by={};for(const x of L){const s=x.start||x.due;const k=x.done?'done':!x.due&&!x.start?'float':x.due&&x.due<td?'late':x.due&&x.due<=wed?'wed':s<=td?'now':s<=pAdd(td,14)?'next':'later';(by[k]=by[k]||[]).push(x)}
+  box.innerHTML=G.filter(([k])=>by[k]).map(([k,n,o])=>{by[k].sort((a,b)=>k==='done'?b.done.localeCompare(a.done):(a.due||'9').localeCompare(b.due||'9')||b.crit-a.crit);
+    const on=planGrp[k]??(!!o||!!q||!!cat);return `<details class="card pgrp" data-pg="${k}" ${on?'open':''}><summary>${n} <span class="pill">${by[k].length}</span></summary>${by[k].map(x=>planCard(x,td)).join('')}</details>`}).join('')||'<div class="card mini">אין משימות שמתאימות לסינון.</div>';
+}
 /* ---------- save the date ---------- */
 function esc(x){return String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 function stdDate(d){return typeof d==='string'?d.split('-').reverse().join('.'):''}
@@ -1065,6 +1214,21 @@ document.addEventListener('click',e=>{
   if(t.id==='bAdd'){const id=Math.max(0,...S.guests.map(g=>g.id))+1;S.guests.unshift({id,n:'הזמנה חדשה',cat:'חברים',c:'B',loc:'צפון',plus:0,pt:'none',kids:0,seg:'friend',cov:false,inc:true,gift:null,open:true,people:[{n:'',on:true}]});$('#gSearch').value='';changed();if(isMobile()){gEditId=id;setTimeout(()=>{renderGEdit();$('#gEdit').classList.add('on')},250)}return}
 });
 $('#gSearch').addEventListener('input',()=>renderGuests());
+/* plan events */
+{const box=$('#planList');
+ const edit=t=>{const x=pTask(t.dataset.pk);if(!x)return;x[t.dataset.pkf]=t.type==='checkbox'?t.checked:t.value;save()};
+ box.addEventListener('input',e=>{const t=e.target;if(t.dataset.pk&&(t.dataset.pkf==='t'||t.dataset.pkf==='note'))edit(t)});
+ box.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.pdone){const x=pTask(t.dataset.pdone);if(x){x.done=t.checked?today():'';save();renderPlan()}return}
+  if(t.dataset.pk){edit(t);if(t.dataset.pkf!=='t'&&t.dataset.pkf!=='note')renderPlan()}});
+ box.addEventListener('click',e=>{const t=e.target.closest('button,summary');if(!t)return;
+  if(t.tagName==='SUMMARY'){const d=t.parentElement;planGrp[d.dataset.pg]=!d.open;return}
+  if(t.dataset.popen){const i=t.dataset.popen;planOpen.has(i)?planOpen.delete(i):planOpen.add(i);renderPlan()}
+  else if(t.dataset.pweek){const x=pTask(t.dataset.pweek);if(x.start&&x.start>today())x.start=pAdd(x.start,7);x.due=pAdd(x.due<today()?today():x.due,7);save();renderPlan()}
+  else if(t.dataset.prem){if(!t.dataset.arm){t.dataset.arm='1';t.textContent='בטוח? לחצו שוב';return}S.plan.tasks=S.plan.tasks.filter(x=>x.id!==t.dataset.prem);save();renderPlan()}});
+ $('#planAdd').onclick=()=>{const x={id:'t'+Date.now().toString(36),cat:$('#planCat').value||'אחר',t:'',start:today(),due:nextWed(today()),who:$('#planWho').value||'שניהם',crit:false,note:'',done:''};
+  S.plan.tasks.push(x);planOpen.add(x.id);planGrp.wed=true;$('#planQ').value='';save();renderPlan();const i=box.querySelector(`[data-pk="${x.id}"][data-pkf="t"]`);if(i){i.scrollIntoView({block:'center'});i.focus()}};
+ $('#planWho').onchange=$('#planCat').onchange=$('#planQ').oninput=()=>renderPlan();}
 $('#stdSearch').addEventListener('input',()=>renderStd());
 document.addEventListener('change',e=>{const t=e.target;
   if(t.name==='stdf'){renderStd();return}
@@ -1086,9 +1250,9 @@ $('#bCsv').onclick=()=>{const head='שם,מוזמנים בשמות,קטגורי�
   const rows=S.guests.map(g=>{const p=pm.get(g.id);return [g.n,(g.people||[]).filter(x=>x.on!==false).map(x=>x.n).join(' / '),g.cat,g.c,g.loc,g.isKid?1:0,g.pt,g.plus,g.kids||0,SEG[g.seg],g.cov?1:0,g.inc?1:0,g.gift??'',p?p.pa.toFixed(2):'',p?(p.eA+p.eK).toFixed(2):'',p?Math.round(p.eGift):''].map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')});
   openModal('רשימת מוזמנים (CSV)','העתיקו והדביקו ב-Google Sheets (הדבקה בתא A1).',head+'\n'+rows.join('\n'),copyText,'העתקה')};
 $('#bImport').onclick=()=>openModal('ייבוא','הדביקו גיבוי שייצאתם קודם (JSON), או טענו קובץ.','',()=>{try{const o=JSON.parse($('#mText').value);S=loadState(o);save();renderControls();syncShows();compute();modal.classList.remove('on')}catch(e){$('#mMsg').textContent='לא הצלחתי לקרוא את הטקסט'}},'טעינה',true);
-let resetArm=false;$('#bReset').onclick=e=>{if(!resetArm){resetArm=true;e.target.textContent='בטוח? לחצו שוב';setTimeout(()=>{resetArm=false;e.target.textContent='איפוס לברירות מחדל'},3000);return}S=SITE? merge(DEF(),{guests:S.guests,sup:S.sup,extras:S.extras,fund:S.fund,venue:S.venue}) : DEF();save();renderControls();syncShows();compute();e.target.textContent=SITE?'איפוס הנחות המודל':'איפוס לברירות מחדל';resetArm=false};
+let resetArm=false;$('#bReset').onclick=e=>{if(!resetArm){resetArm=true;e.target.textContent='בטוח? לחצו שוב';setTimeout(()=>{resetArm=false;e.target.textContent='איפוס לברירות מחדל'},3000);return}S=SITE? merge(DEF(),{guests:S.guests,sup:S.sup,extras:S.extras,fund:S.fund,venue:S.venue,plan:S.plan}) : DEF();save();renderControls();syncShows();compute();e.target.textContent=SITE?'איפוס הנחות המודל':'איפוס לברירות מחדל';resetArm=false};
 /* routing */
-function route(){const h=(location.hash||'#overview').slice(1);const ok=['overview','guests','std','attendance','gifts','costs','scenarios','model'].includes(h)?h:'overview';
+function route(){const h=(location.hash||'#overview').slice(1);const ok=['overview','plan','guests','std','attendance','gifts','costs','scenarios','model'].includes(h)?h:'overview';
   document.body.dataset.tab=ok;
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+ok));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+ok));
   if(R) renderVisible(); }
